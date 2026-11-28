@@ -383,3 +383,90 @@ class House1NPlayCfg(PlayFlatWoStateEstimationEnvCfg):
 class House1NPPOCfg(BasePPORunnerCfg):
     max_iterations = 8000
     experiment_name = "k1_dance_house1n"
+
+
+# ---- Third batch of easy clips (eval/rank_clips_for_sequencing.py), neutral-ended ------------------
+# SJazz3N: Street Jazz gJS_sBM_cAll_d02_mJS0_ch01 (new dancer; 3rd-easiest clip overall)
+# SJazz4N: Street Jazz gJS_sBM_cAll_d03_mJS3_ch05 (new choreography)
+# Lock3N:  Lock gLO_sBM_cAll_d15_mLO4_ch02 (new dancer)
+# Pop4N:   Pop gPO_sBM_cAll_d10_mPO1_ch03 (new choreography; more trunk tilt and leg speed than Pop 2/3)
+
+
+@configclass
+class SJazz3NTrainCfg(RoughWoStateEstimationEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = motion_file("SJazz3N")
+
+
+@configclass
+class SJazz3NPlayCfg(PlayFlatWoStateEstimationEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = motion_file("SJazz3N")
+
+
+@configclass
+class SJazz3NPPOCfg(BasePPORunnerCfg):
+    max_iterations = 5000
+    experiment_name = "k1_dance_sjazz3n"
+
+
+@configclass
+class SJazz4NTrainCfg(RoughWoStateEstimationEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = motion_file("SJazz4N")
+
+
+@configclass
+class SJazz4NPlayCfg(PlayFlatWoStateEstimationEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = motion_file("SJazz4N")
+
+
+@configclass
+class SJazz4NPPOCfg(BasePPORunnerCfg):
+    max_iterations = 5000
+    experiment_name = "k1_dance_sjazz4n"
+
+
+@configclass
+class Lock3NTrainCfg(RoughWoStateEstimationEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = motion_file("Lock3N")
+
+
+@configclass
+class Lock3NPlayCfg(PlayFlatWoStateEstimationEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = motion_file("Lock3N")
+
+
+@configclass
+class Lock3NPPOCfg(BasePPORunnerCfg):
+    max_iterations = 5000
+    experiment_name = "k1_dance_lock3n"
+
+
+@configclass
+class Pop4NTrainCfg(RoughWoStateEstimationEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = motion_file("Pop4N")
+
+
+@configclass
+class Pop4NPlayCfg(PlayFlatWoStateEstimationEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = motion_file("Pop4N")
+
+
+@configclass
+class Pop4NPPOCfg(BasePPORunnerCfg):
+    max_iterations = 6000
+    experiment_name = "k1_dance_pop4n"

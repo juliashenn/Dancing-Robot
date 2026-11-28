@@ -36,6 +36,11 @@ DANCES = {
     "SJazz2N": "sjazz2n",
     "Lock2N": "lock2n",
     "House1N": "house1n",
+    # Third batch: new dancers / choreographies for Street Jazz and Lock, another Pop choreography.
+    "SJazz3N": "sjazz3n",
+    "SJazz4N": "sjazz4n",
+    "Lock3N": "lock3n",
+    "Pop4N": "pop4n",
 }
 
 for _name in DANCES:

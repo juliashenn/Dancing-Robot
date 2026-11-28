@@ -1,0 +1,167 @@
+{
+  "source": "motions\\gmr_pkl\\gLO_sBM_cAll_d15_mLO4_ch02.pkl",
+  "fps": 30.0,
+  "frames": 240,
+  "duration_s": 8.0,
+  "root_height_min_m": 0.542,
+  "root_height_max_m": 0.551,
+  "verdict": "OK",
+  "reasons": [],
+  "frames_with_any_clipping_pct": 3.75,
+  "frames_with_leg_clipping_pct": 0.0,
+  "clipped_joints": {
+    "right_shoulder_pitch_joint": {
+      "group": "arms",
+      "frames_clipped_pct": 1.25,
+      "worst_violation_rad": 0.024
+    },
+    "right_elbow_pitch_joint": {
+      "group": "arms",
+      "frames_clipped_pct": 2.5,
+      "worst_violation_rad": 0.129
+    },
+    "right_elbow_yaw_joint": {
+      "group": "arms",
+      "frames_clipped_pct": 0.83,
+      "worst_violation_rad": 0.112
+    }
+  },
+  "joint_speeds": {
+    "aahead_yaw_joint": {
+      "p99_rad_s": 1.73,
+      "max_rad_s": 3.12,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "aahead_pitch_joint": {
+      "p99_rad_s": 0.91,
+      "max_rad_s": 1.48,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "left_shoulder_pitch_joint": {
+      "p99_rad_s": 1.71,
+      "max_rad_s": 3.57,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "left_shoulder_roll_joint": {
+      "p99_rad_s": 7.67,
+      "max_rad_s": 7.99,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 10.0
+    },
+    "left_elbow_pitch_joint": {
+      "p99_rad_s": 2.98,
+      "max_rad_s": 3.4,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "left_elbow_yaw_joint": {
+      "p99_rad_s": 4.38,
+      "max_rad_s": 4.57,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "right_shoulder_pitch_joint": {
+      "p99_rad_s": 11.63,
+      "max_rad_s": 23.71,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 5.8
+    },
+    "right_shoulder_roll_joint": {
+      "p99_rad_s": 5.47,
+      "max_rad_s": 16.92,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 1.2
+    },
+    "right_elbow_pitch_joint": {
+      "p99_rad_s": 7.61,
+      "max_rad_s": 27.75,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 3.3
+    },
+    "right_elbow_yaw_joint": {
+      "p99_rad_s": 4.71,
+      "max_rad_s": 5.71,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.8
+    },
+    "left_hip_pitch_joint": {
+      "p99_rad_s": 0.83,
+      "max_rad_s": 1.49,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "left_hip_roll_joint": {
+      "p99_rad_s": 1.94,
+      "max_rad_s": 3.73,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "left_hip_yaw_joint": {
+      "p99_rad_s": 1.1,
+      "max_rad_s": 1.92,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "left_knee_pitch_joint": {
+      "p99_rad_s": 0.65,
+      "max_rad_s": 1.13,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "left_ankle_pitch_joint": {
+      "p99_rad_s": 0.65,
+      "max_rad_s": 1.57,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "left_ankle_roll_joint": {
+      "p99_rad_s": 0.43,
+      "max_rad_s": 0.7,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "right_hip_pitch_joint": {
+      "p99_rad_s": 0.63,
+      "max_rad_s": 1.48,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "right_hip_roll_joint": {
+      "p99_rad_s": 1.63,
+      "max_rad_s": 3.23,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "right_hip_yaw_joint": {
+      "p99_rad_s": 1.53,
+      "max_rad_s": 2.64,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "right_knee_pitch_joint": {
+      "p99_rad_s": 0.74,
+      "max_rad_s": 1.28,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "right_ankle_pitch_joint": {
+      "p99_rad_s": 0.71,
+      "max_rad_s": 1.07,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    },
+    "right_ankle_roll_joint": {
+      "p99_rad_s": 0.43,
+      "max_rad_s": 0.81,
+      "frames_over_motor_limit": 0,
+      "frames_over_full_torque_pct": 0.0
+    }
+  },
+  "max_trunk_tilt_deg": 11.9,
+  "yaw_rate_p95_deg_s": 30.0,
+  "total_turn_deg": 68.3,
+  "travel_span_m": 0.03
+}
