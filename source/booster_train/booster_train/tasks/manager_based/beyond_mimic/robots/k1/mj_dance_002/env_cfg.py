@@ -1,4 +1,5 @@
 from isaaclab.utils import configclass
+from pathlib import Path
 from isaaclab.terrains import TerrainGeneratorCfg
 import isaaclab.terrains as terrain_gen
 from booster_assets import BOOSTER_ASSETS_DIR
@@ -84,3 +85,58 @@ class PlayFlatWoStateEstimationEnvCfg(FlatWoStateEstimationEnvCfg):
         super().__post_init__()
         self.commands.motion.play = True
         self.events.push_robot = None
+
+
+@configclass
+class DanceStarterEnvCfg(FlatWoStateEstimationEnvCfg):
+    """Flat-ground first training run using the supplied K1 whole-body dance."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.num_envs = 1024
+        self.scene.terrain.visual_material = None
+        self.scene.contact_forces.debug_vis = False
+        self.commands.motion.debug_vis = False
+        self.events.push_robot = None
+
+
+@configclass
+class DanceStarterPlayEnvCfg(DanceStarterEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.scene.num_envs = 1
+        # The supplied clip is 25.22 seconds; do not reset at the training horizon of 10s.
+        self.episode_length_s = 30.0
+        self.commands.motion.play = True
+        self.commands.motion.pose_range = {}
+        self.commands.motion.velocity_range = {}
+        self.commands.motion.joint_position_range = (0.0, 0.0)
+        self.observations.policy.enable_corruption = False
+        self.events.physics_material = None
+        self.events.add_joint_default_pos = None
+        self.events.base_com = None
+        self.events.randomize_actuator_gains = None
+
+
+def aist_breakdance_reference():
+    path = (Path(BOOSTER_ASSETS_DIR).parent / 'booster_train' / 'motions' / 'aist_k1'
+            / 'gBR_sBM_cAll_d04_mBR0_ch01' / 'motion.npz')
+    if not path.is_file():
+        raise FileNotFoundError(f'Prepare the AIST reference first: {path}')
+    return str(path)
+
+
+@configclass
+class AistBreakdanceEnvCfg(DanceStarterEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = aist_breakdance_reference()
+        self.episode_length_s = 12.0
+
+
+@configclass
+class AistBreakdancePlayEnvCfg(DanceStarterPlayEnvCfg):
+    def __post_init__(self):
+        super().__post_init__()
+        self.commands.motion.motion_file = aist_breakdance_reference()
+        self.episode_length_s = 12.0

@@ -1,5 +1,67 @@
 # Booster train
 
+## Booster K1 dance workspace
+
+This Windows setup trains a simulated 22-joint Booster K1 humanoid to follow prerecorded dance motion. BeyondMimic supplies the motion-tracking task and RSL-RL trains the joint-position policy with PPO in Isaac Lab. The MJ experiment uses a supplied Booster motion. The two AIST++ experiments reconstruct a human dance clip with SMPL, retarget it to the K1 with GMR in MuJoCo, and convert the resulting 60 Hz joint trajectory into a 50 Hz Isaac Lab motion reference.
+
+### Local layout
+
+The PowerShell launchers expect these paths relative to the workspace containing this repository.
+
+| Path | Role |
+| --- | --- |
+| `booster_train` | This repository, training tasks, launchers, and experiment outputs |
+| `booster_assets` | Booster K1 model and supplied MJ motion |
+| `isaac-sim` and `il` | Isaac Sim 5.1 and Isaac Lab 2.3.2 |
+| `e\k1\python.exe` | Training and playback interpreter with CUDA-enabled PyTorch and RSL-RL |
+| `e\retarget\Scripts\python.exe` | Separate SMPL, MuJoCo, and retargeting interpreter |
+| `GMR` and `datasets` | GMR checkout and local AIST++/SMPL inputs for rebuilding references |
+
+The launchers derive these paths from their location and set simulator and import paths for the child process. In this workspace, the old `il\_isaac_sim` and `issaclab\_isaac_sim` junctions point to the missing `D:\isaac-sim`. Use the project launchers below, which point at the sibling `isaac-sim` directory directly. The detailed advanced guide lists the previously verified dependency versions.
+
+### Watch an existing policy
+
+From the `D:\Robotics` workspace, open the last saved checkpoint from the advanced AIST++ run in Isaac Sim.
+
+```powershell
+Set-Location 'D:\Robotics\booster_train'
+$checkpoint = 'logs\rsl_rl\k1_aist_advanced_dance\2026-11-09_22-01-45\model_999.pt'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Play -Checkpoint $checkpoint
+```
+
+A `model_*.pt` checkpoint contains the learned policy. A `motion.npz` contains the target trajectory and `reference.mp4` previews that target. Check playback to assess tracking and full-clip completion.
+
+| Experiment | Launcher and option | Latest checkpoint found locally | Guide |
+| --- | --- | --- | --- |
+| MJ starter | `k1_dance.ps1 -Dance MJ` | `logs/rsl_rl/k1_dance_starter/2026-11-09_20-06-18/model_600.pt` | [MJ dance](K1_DANCE.md) |
+| AIST++ breakdance | `k1_dance.ps1 -Dance Breakdance` | `logs/rsl_rl/k1_aist_breakdance/2026-11-09_20-56-47/model_999.pt` | [Breakdance](K1_BREAKDANCE.md) |
+| AIST++ advanced dance | `k1_advanced_dance.ps1` | `logs/rsl_rl/k1_aist_advanced_dance/2026-11-09_22-01-45/model_999.pt` | [Advanced dance](K1_ADVANCED_DANCE.md) |
+
+### Train or resume
+
+Run these from `booster_train`. The smoke run uses 32 environments and two PPO updates. A fresh advanced run defaults to 4,096 environments and 1,000 updates. For a smaller run, pass `-NumEnvs 1024 -Iterations 500`.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Smoke
+powershell -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Train
+powershell -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Train -Resume -Checkpoint $checkpoint -Iterations 500
+```
+
+The resume command uses the advanced checkpoint selected above and runs 500 additional updates. Training writes TensorBoard events and checkpoints under `logs\rsl_rl`, with separate experiment folders for smoke runs. For MJ or the first AIST++ clip, use the matching launcher and dance option from the table.
+
+### Rebuild the AIST++ references
+
+Skip conversion when the matching `motion.npz` already exists. The retargeting script reads the named AIST++ clip and the local SMPL model, then writes a robot CSV under `motions\aist_k1\<clip>`. The launcher loads the CSV in simulation to generate joint and body states for training.
+
+```powershell
+& ..\e\retarget\Scripts\python.exe .\scripts\aist_to_k1.py --clip gBR_sBM_cAll_d05_mBR0_ch06 --preview
+powershell -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Prepare
+```
+
+For the first AIST++ experiment, use clip `gBR_sBM_cAll_d04_mBR0_ch01` and run `k1_dance.ps1 -Mode PrepareBreakdance`. The launchers and task configs expect these exact clip directories. The guides describe source data, attribution, and dependency setup. Simulator installations, Python environments, datasets, generated references, and checkpoints are local workspace files.
+
+## Upstream Booster Train documentation
+
 ## Overview
 
 This repository provides a set of reinforcement learning tasks for Booster robots using [Isaac Lab](https://isaac-sim.github.io/IsaacLab/main/index.html).

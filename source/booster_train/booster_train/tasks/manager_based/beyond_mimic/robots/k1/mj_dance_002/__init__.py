@@ -5,6 +5,28 @@
 
 import gymnasium as gym
 
+for suffix, cfg in (("", "AistBreakdanceEnvCfg"), ("-Play", "AistBreakdancePlayEnvCfg")):
+    gym.register(
+        id=f"Booster-K1-AIST-Breakdance-v0{suffix}",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}.env_cfg:{cfg}",
+            "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg:AistBreakdancePPORunnerCfg",
+        },
+    )
+
+for suffix, cfg in (("", "DanceStarterEnvCfg"), ("-Play", "DanceStarterPlayEnvCfg")):
+    gym.register(
+        id=f"Booster-K1-Dance-Starter-v0{suffix}",
+        entry_point="isaaclab.envs:ManagerBasedRLEnv",
+        disable_env_checker=True,
+        kwargs={
+            "env_cfg_entry_point": f"{__name__}.env_cfg:{cfg}",
+            "rsl_rl_cfg_entry_point": f"{__name__}.ppo_cfg:DanceStarterPPORunnerCfg",
+        },
+    )
+
 ##
 # Register Gym environments.
 ##
