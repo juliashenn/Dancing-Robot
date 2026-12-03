@@ -1,3 +1,5 @@
+from os import getenv
+
 import isaaclab.sim as sim_utils
 from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
@@ -13,6 +15,7 @@ from booster_assets import BOOSTER_ASSETS_DIR
 
 BOOSTER_K1_CFG = ArticulationCfg(
     spawn=sim_utils.UrdfFileCfg(
+        usd_dir=getenv("BOOSTER_K1_USD_DIR"),
         fix_base=False,
         replace_cylinders_with_capsules=False,
         asset_path=f"{BOOSTER_ASSETS_DIR}/robots/K1/K1_22dof.urdf",

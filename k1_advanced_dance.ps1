@@ -6,6 +6,13 @@ param(
     [ValidateRange(1, 1000000)]
     [int]$Iterations = 1000,
     [string]$Checkpoint,
+    [string]$MotionFile,
+    [ValidatePattern('^[a-zA-Z0-9_]+$')]
+    [string]$Clip = 'gBR_sBM_cAll_d05_mBR0_ch06',
+    [switch]$DisableObsNormalization,
+    [switch]$IgnoreFootTrackingReset,
+    [switch]$LocalFlatTerrain,
+    [switch]$OriginalTerrain,
     [switch]$Resume,
     [switch]$Video,
     [ValidateRange(1, 1000000)]
@@ -13,11 +20,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($LocalFlatTerrain -and $OriginalTerrain) { throw 'Choose one terrain option.' }
 $roboticsRoot = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $roboticsRoot 'e\k1\python.exe'
 $simRoot = Join-Path $roboticsRoot 'isaac-sim'
 $labRoot = Join-Path $roboticsRoot 'il'
-$motionDir = Join-Path $PSScriptRoot 'motions\aist_k1\gBR_sBM_cAll_d05_mBR0_ch06'
+$motionDir = Join-Path $PSScriptRoot "motions\aist_k1\$Clip"
 $sourcePaths = @(
     (Join-Path $simRoot 'site'),
     (Join-Path $roboticsRoot 'booster_assets\src'),
@@ -29,10 +37,11 @@ foreach ($required in @($python, (Join-Path $simRoot 'kit'), (Join-Path $labRoot
     if (-not (Test-Path -LiteralPath $required)) { throw "Missing installation path: $required" }
 }
 
-$envNames = @('PYTHONPATH', 'CARB_APP_PATH', 'ISAAC_PATH', 'EXP_PATH', 'PATH')
+$envNames = @('PYTHONPATH', 'CARB_APP_PATH', 'ISAAC_PATH', 'EXP_PATH', 'PATH', 'BOOSTER_K1_USD_DIR')
 $saved = @{}
 foreach ($name in $envNames) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
+    $env:BOOSTER_K1_USD_DIR = Join-Path $roboticsRoot "tmp\k1-usd\$([guid]::NewGuid())"
     $env:PYTHONPATH = $sourcePaths -join ';'
     $env:CARB_APP_PATH = Join-Path $simRoot 'kit'
     $env:ISAAC_PATH = $simRoot
@@ -40,6 +49,12 @@ try {
     $env:PATH = "$(Split-Path $python);$(Join-Path (Split-Path $python) 'Library\bin');$env:PATH"
     $task = 'Booster-K1-AIST-Advanced-Dance-v0'
     $experiment = 'k1_aist_advanced_dance'
+    if ($Clip -ne 'gBR_sBM_cAll_d05_mBR0_ch06') {
+        $experiment = "k1_aist_$Clip"
+        if ($Mode -eq 'Play' -and -not $MotionFile) {
+            $MotionFile = Join-Path $motionDir 'motion.npz'
+        }
+    }
     if ($Mode -eq 'Prepare') {
         $inputCsv = Join-Path $motionDir 'motion.csv'
         if (-not (Test-Path -LiteralPath $inputCsv -PathType Leaf)) { throw "Missing retargeted motion: $inputCsv" }
@@ -50,6 +65,16 @@ try {
         }
         $resolved = (Resolve-Path -LiteralPath $Checkpoint).Path
         $scriptArgs = @('scripts/rsl_rl/play.py', '--task', "$task-Play", '--num_envs', '1', '--checkpoint', $resolved, '--real-time')
+        if ($MotionFile) {
+            $motion = (Resolve-Path -LiteralPath $MotionFile).Path.Replace('\', '/')
+            $scriptArgs += "env.commands.motion.motion_file='$motion'"
+        }
+        if ($DisableObsNormalization) {
+            $scriptArgs += @('agent.policy.actor_obs_normalization=false', 'agent.policy.critic_obs_normalization=false')
+        }
+        if ($IgnoreFootTrackingReset) {
+            $scriptArgs += 'env.terminations.ee_body_pos=null'
+        }
         if ($Video) { $scriptArgs += @('--video', '--video_length', "$VideoLength") }
     } else {
         if ($Mode -eq 'Smoke') {
@@ -60,6 +85,10 @@ try {
         $motionNpz = Join-Path $motionDir 'motion.npz'
         if (-not (Test-Path -LiteralPath $motionNpz -PathType Leaf)) { throw "Run -Mode Prepare first: $motionNpz" }
         $scriptArgs = @('scripts/rsl_rl/train.py', '--task', $task, '--headless', '--device', 'cuda:0', '--num_envs', "$NumEnvs", '--max_iterations', "$Iterations", '--logger', 'tensorboard', '--experiment_name', $experiment)
+        if ($Clip -ne 'gBR_sBM_cAll_d05_mBR0_ch06') {
+            $motion = $motionNpz.Replace('\', '/')
+            $scriptArgs += "env.commands.motion.motion_file='$motion'"
+        }
         if ($Resume) {
             if (-not $Checkpoint -or -not (Test-Path -LiteralPath $Checkpoint -PathType Leaf)) {
                 throw 'Resume requires -Checkpoint with a saved model_*.pt file.'
@@ -71,6 +100,9 @@ try {
             }
             $scriptArgs += @('--resume', '--load_run', ('^' + [regex]::Escape($resolved.Directory.Name) + '$'), '--checkpoint', ('^' + [regex]::Escape($resolved.Name) + '$'))
         }
+    }
+    if ($Mode -ne 'Prepare' -and -not $OriginalTerrain -and ($LocalFlatTerrain -or $Clip -ne 'gBR_sBM_cAll_d05_mBR0_ch06')) {
+        $scriptArgs += @('env.scene.terrain.visual_material=null', "env.scene.terrain.class_type='booster_train.tasks.manager_based.beyond_mimic.robots.k1.aist_advanced.env_cfg:LocalFlatTerrainImporter'")
     }
     Push-Location $PSScriptRoot
     try {

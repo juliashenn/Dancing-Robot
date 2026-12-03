@@ -2,7 +2,12 @@
 
 ## Booster K1 dance workspace
 
-This Windows setup trains a simulated 22-joint Booster K1 humanoid to follow prerecorded dance motion. BeyondMimic supplies the motion-tracking task and RSL-RL trains the joint-position policy with PPO in Isaac Lab. The MJ experiment uses a supplied Booster motion. The two AIST++ experiments reconstruct a human dance clip with SMPL, retarget it to the K1 with GMR in MuJoCo, and convert the resulting 60 Hz joint trajectory into a 50 Hz Isaac Lab motion reference.
+This Windows setup trains a simulated 22-joint Booster K1 humanoid to follow prerecorded dance motion. BeyondMimic supplies the motion-tracking task and RSL-RL trains the joint-position policy with PPO in Isaac Lab. The MJ experiment uses a supplied Booster motion. The AIST++ experiments reconstruct a human dance clip with SMPL, retarget it to the K1 with GMR in MuJoCo, and convert the resulting 60 Hz joint trajectory into a 50 Hz Isaac Lab motion reference.
+
+### Install Isaac Sim and Isaac Lab
+
+1. Download the Windows workstation build of Isaac Sim 5.1.0 and extract it into the workspace's `isaac-sim` folder. [Isaac Sim 5.1.0 downloads](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/download.html)
+2. Set up Isaac Lab 2.3.2 with Python 3.11. Follow the prebuilt-binaries guide to connect Isaac Lab to that Isaac Sim installation and run its verification demo. [Isaac Lab 2.3.2 installation guide](https://isaac-sim.github.io/IsaacLab/v2.3.2/source/setup/installation/binaries_installation.html)
 
 ### Local layout
 
@@ -49,6 +54,39 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mod
 
 The resume command uses the advanced checkpoint selected above and runs 500 additional updates. Training writes TensorBoard events and checkpoints under `logs\rsl_rl`, with separate experiment folders for smoke runs. For MJ or the first AIST++ clip, use the matching launcher and dance option from the table.
 
+### Middle Hip-Hop, Waack, and Krump trials
+
+These trials used the advanced K1 tracking task with a clip-specific reference. Each run saved a checkpoint, but episodes ended early because an elbow or ankle exceeded the vertical tracking threshold.
+
+| Dance | `-Clip` | Latest local checkpoint under `logs/rsl_rl` | Final mean episode | Terrain |
+| --- | --- | --- | --- | --- |
+| Middle Hip-Hop | `gMH_sBM_cAll_d22_mMH0_ch01` | `k1_aist_gMH_sBM_cAll_d22_mMH0_ch01/2026-12-02_21-43-05/model_999.pt` | 9.5 steps (0.19 s) | Local flat |
+| Waack | `gWA_sBM_cAll_d25_mWA2_ch01` | `k1_aist_gWA_sBM_cAll_d25_mWA2_ch01/2026-12-02_22-41-49/model_999.pt` | 9.8 steps (0.20 s) | Local flat |
+| Krump | `gKR_sBM_cAll_d28_mKR0_ch01` | `k1_aist_gKR_sBM_cAll_d28_mKR0_ch01/2026-12-02_23-21-41/model_99.pt` | 22.3 steps (0.45 s) | Original |
+
+Waack's reference has an abrupt position change around 4 seconds. The known-good advanced checkpoint played similarly on both floors, with slightly worse tracking observed on the local floor. Krump still reset early on the original floor.
+
+From `booster_train`, use the clip ID and checkpoint path from the table. The example below reproduces the Krump trial and uses the same terrain for training and playback. For Middle Hip-Hop or Waack, omit `-OriginalTerrain` to use the local flat floor.
+
+```powershell
+$clip = 'gKR_sBM_cAll_d28_mKR0_ch01'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Train -Clip $clip -OriginalTerrain -Iterations 100
+
+$checkpoint = Get-ChildItem ".\logs\rsl_rl\k1_aist_$clip" -Recurse -Filter 'model_*.pt' |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Play -Clip $clip -OriginalTerrain -Checkpoint $checkpoint.FullName
+```
+
+For a clip without a prepared reference, generate it first with the retargeting interpreter and launcher:
+
+```powershell
+& ..\e\retarget\Scripts\python.exe .\scripts\aist_to_k1.py --clip $clip --preview
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Prepare -Clip $clip
+```
+
+The launcher reads `motions/aist_k1/<clip>/motion.npz`. The optional `reference.mp4` previews the kinematic retarget. Checkpoint paths in the table refer to local runs under the Git-ignored `logs` directory.
+
 ### Rebuild the AIST++ references
 
 Skip conversion when the matching `motion.npz` already exists. The retargeting script reads the named AIST++ clip and the local SMPL model, then writes a robot CSV under `motions\aist_k1\<clip>`. The launcher loads the CSV in simulation to generate joint and body states for training.
@@ -70,7 +108,7 @@ This repository follows the standard Isaac Lab project structure, and is tested 
 
 ## Installation
 
-- Install Isaac Lab by following the [installation guide](https://isaac-sim.github.io/IsaacLab/main/source/setup/installation/index.html).
+- Install Isaac Lab by following the [installation guide](https://isaac-sim.github.io/IsaacLab/v2.3.2/source/setup/installation/binaries_installation.html).
   We recommend using the conda installation as it simplifies calling Python scripts from the terminal.
 
 - Clone or copy this project/repository separately from the Isaac Lab installation (i.e. outside the `IsaacLab` directory):

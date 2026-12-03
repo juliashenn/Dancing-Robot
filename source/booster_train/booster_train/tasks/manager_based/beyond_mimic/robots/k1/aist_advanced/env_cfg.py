@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from isaaclab import sim as sim_utils
+from isaaclab.terrains import TerrainImporter
 from isaaclab.utils import configclass
 from booster_assets import BOOSTER_ASSETS_DIR
 
@@ -11,6 +13,20 @@ from booster_train.tasks.manager_based.beyond_mimic.robots.k1.mj_dance_002.env_c
 )
 
 CLIP = "gBR_sBM_cAll_d05_mBR0_ch06"
+
+
+class LocalFlatTerrainImporter(TerrainImporter):
+    """Spawn flat collision terrain without fetching the grid asset."""
+
+    def import_ground_plane(self, name, size=(2.0e6, 2.0e6)):
+        prim_path = f"{self.cfg.prim_path}/{name}"
+        ground = sim_utils.CuboidCfg(
+            size=(*size, 1.0),
+            collision_props=sim_utils.CollisionPropertiesCfg(),
+            physics_material=self.cfg.physics_material,
+        )
+        ground.func(prim_path, ground, translation=(0.0, 0.0, -0.5))
+        self.terrain_prim_paths.append(prim_path)
 
 
 def advanced_reference() -> str:
