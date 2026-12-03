@@ -18,6 +18,8 @@ param(
     [switch]$Resume,
     [ValidateRange(1, 1000000)]
     [int]$EvaluateSteps,
+    [ValidateRange(1, 3600)]
+    [int]$EpisodeLengthSeconds,
     [switch]$Video,
     [ValidateRange(1, 1000000)]
     [int]$VideoLength = 600
@@ -78,6 +80,9 @@ try {
             $scriptArgs += @('--headless', '--evaluate_steps', "$EvaluateSteps")
         } else {
             $scriptArgs += '--real-time'
+        }
+        if ($EpisodeLengthSeconds) {
+            $scriptArgs += "env.episode_length_s=$EpisodeLengthSeconds"
         }
         if ($MotionFile) {
             $motion = (Resolve-Path -LiteralPath $MotionFile).Path.Replace('\', '/')

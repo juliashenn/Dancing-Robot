@@ -62,6 +62,32 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 
 
 Files under `logs/` are local and Git-ignored. Copy them separately if moving this run to another machine.
 
+### Breakdance `d05_mBR0_ch05`
+
+The full 12-second `gBR_sBM_cAll_d05_mBR0_ch05` take uses a 50 Hz [K1 motion reference](motions/aist_k1/gBR_sBM_cAll_d05_mBR0_ch05/motion.npz). The retarget passed the self-collision check with 35 mm minimum IK clearance and a 75 mm collision detection distance. The [reference video](motions/aist_k1/gBR_sBM_cAll_d05_mBR0_ch05/reference.mp4) shows the motion before training.
+
+From `booster_train`, train a fresh trial or open the final checkpoint in Isaac Sim on the original terrain:
+
+```powershell
+$clip = 'gBR_sBM_cAll_d05_mBR0_ch05'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Train -Clip $clip -OriginalTerrain -Iterations 250
+
+$checkpoint = '.\logs\rsl_rl\k1_aist_gBR_sBM_cAll_d05_mBR0_ch05\2026-12-03_15-49-01\model_999.pt'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Play -Clip $clip -OriginalTerrain -Checkpoint $checkpoint
+```
+
+The playback command uses the existing 1,000-update run. For a new trial, substitute its saved checkpoint path.
+
+### Freestyle Breakdance `d04_mBR0_ch01`
+
+`gBR_sFM_cAll_d04_mBR0_ch01` is the full freestyle take, about 48 seconds. The [K1 motion reference](motions/aist_k1/gBR_sFM_cAll_d04_mBR0_ch01/motion.npz) is sampled at 50 Hz. The [reference video](motions/aist_k1/gBR_sFM_cAll_d04_mBR0_ch01/reference.mp4) shows the retargeted motion. The training task samples from across the reference during 12-second episodes.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Train -Clip gBR_sFM_cAll_d04_mBR0_ch01 -LocalFlatTerrain -Iterations 1000
+```
+
+The run writes checkpoints under `logs/rsl_rl/k1_aist_gBR_sFM_cAll_d04_mBR0_ch01`.
+
 ### Train or resume
 
 Run these from `booster_train`. The smoke run uses 32 environments and two PPO updates. A fresh advanced run defaults to 4,096 environments and 1,000 updates. For a smaller run, pass `-NumEnvs 1024 -Iterations 500`.
@@ -117,6 +143,49 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mod
 ```
 
 For the first AIST++ experiment, use clip `gBR_sBM_cAll_d04_mBR0_ch01` and run `k1_dance.ps1 -Mode PrepareBreakdance`. The launchers and task configs expect these exact clip directories. The guides describe source data, attribution, and dependency setup. Simulator installations, Python environments, datasets, generated references, and checkpoints are local workspace files.
+
+### Deploy the two Breakdance policies on a physical K1
+
+Bring the following files on the SSD. Each deployment task needs its own matching ONNX policy and 50 Hz motion reference. The `env.yaml` files document the training settings for configuring the controller. Their original Windows paths are local to the training PC.
+
+| Dance | Final ONNX path relative to `booster_train` | Motion reference | Training config |
+| --- | --- | --- | --- |
+| `d06_mBR3_ch01` | `logs/rsl_rl/k1_aist_gBR_sBM_cAll_d06_mBR3_ch01/2026-12-03_15-03-16/exported/k1_aist_advanced_dance_2026-12-03_15-03-16.onnx` | `motions/aist_k1/gBR_sBM_cAll_d06_mBR3_ch01/motion.npz` | `logs/rsl_rl/k1_aist_gBR_sBM_cAll_d06_mBR3_ch01/2026-12-03_15-03-16/params/env.yaml` |
+| `d05_mBR0_ch05` | `logs/rsl_rl/k1_aist_gBR_sBM_cAll_d05_mBR0_ch05/2026-12-03_15-49-01/exported/k1_aist_advanced_dance_2026-12-03_15-49-01.onnx` | `motions/aist_k1/gBR_sBM_cAll_d05_mBR0_ch05/motion.npz` | `logs/rsl_rl/k1_aist_gBR_sBM_cAll_d05_mBR0_ch05/2026-12-03_15-49-01/params/env.yaml` |
+
+1. **Prepare and test on the laptop.** Open your group's `booster_deploy` checkout and use a local Python environment with its requirements, including `onnxruntime`, and the Booster assets installed for MuJoCo. Configure a registered K1 motion-tracking task for each file pair. Keep the policy and motion paths relative to their task folder so the same project works after copying. The controller must assemble the 119 observations in training order and map the 22 outputs using the correct joint order, action scales, and control timing. Run these commands from `booster_deploy` and test both tasks in MuJoCo before using the robot. The deployment task names are specific to your group's checkout. [Booster Sim2Sim guide](https://github.com/BoosterRobotics/booster_deploy#run-sim2sim-mujoco)
+
+   ```bash
+   python scripts/deploy.py --list
+   python scripts/deploy.py --task YOUR_DANCE_TASK --mujoco
+   ```
+
+2. **Connect the laptop to the K1.** Power on the robot and connect it by Ethernet. Set the laptop's wired IPv4 address to `192.168.10.10` and subnet mask to `255.255.255.0`. The default wired K1 address is `192.168.10.102`. On Wi-Fi, use the IP shown in the Booster app instead. Open a laptop terminal and sign in using the lab's robot credentials. [K1 connection guide](https://doc-dev.booster.tech/docs/product-manual/k1/basic-operations/connect-robot/)
+
+   ```bash
+   ssh booster@192.168.10.102
+   ```
+
+3. **Copy the tested project.** In a second terminal on the laptop, change to the folder containing `booster_deploy`. Copy the project with both file pairs into a new folder on the K1. Use a fresh local Python environment on the robot. [Booster Sim2Real guide](https://github.com/BoosterRobotics/booster_deploy#run-sim2real-real-robots)
+
+   ```bash
+   scp -r ./booster_deploy booster@192.168.10.102:~/k1-dance-deploy
+   ```
+
+4. **Set up and launch on the K1.** Run the commands below in the SSH terminal. Check the robot firmware against the deployment guide. Replace `YOUR_DANCE_TASK` with the name that passed MuJoCo. Before enabling motion, clear the area, have the stop control ready, and follow the lab's supervised first-run procedure. Launch one dance at a time. Press **X** for Custom mode, then **A** to start the selected policy. [Booster deployment setup and controls](https://github.com/BoosterRobotics/booster_deploy#running-deployments)
+
+   ```bash
+   cd ~/k1-dance-deploy
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+   source /opt/booster/BoosterRos2Interface/install/setup.bash
+
+   python scripts/deploy.py --list
+   python scripts/deploy.py --task YOUR_DANCE_TASK
+   ```
+
+The export files are local under Git-ignored `logs/`. Copy them to the deployment checkout before transferring the project. The two exports are available locally, and physical playback has yet to be verified.
 
 ## Upstream Booster Train documentation
 
