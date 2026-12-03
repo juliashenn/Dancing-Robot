@@ -54,5 +54,8 @@ def bad_motion_body_pos_z_only(
     command: MotionCommand = env.command_manager.get_term(command_name)
 
     body_indexes = _get_body_indexes(command, body_names)
-    error = torch.abs(command.body_pos_relative_w[:, body_indexes, -1] - command.robot_body_pos_w[:, body_indexes, -1])
+    # Anchor alignment preserves world Z. The aligned positions are cached and
+    # may still be uninitialized when the first termination check runs.
+    reference_z = command.body_pos_w[:, body_indexes, -1]
+    error = torch.abs(reference_z - command.robot_body_pos_w[:, body_indexes, -1])
     return torch.any(error > threshold, dim=-1)

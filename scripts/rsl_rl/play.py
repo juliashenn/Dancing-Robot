@@ -35,6 +35,7 @@ parser.add_argument(
     help="Use the pre-trained checkpoint from Nucleus.",
 )
 parser.add_argument("--real-time", action="store_true", default=False, help="Run in real-time, if possible.")
+parser.add_argument("--evaluate_steps", type=int, default=0, help="Report the first episode, up to this many steps.")
 # append RSL-RL cli arguments
 cli_args.add_rsl_rl_args(parser)
 # append AppLauncher cli args
@@ -113,6 +114,17 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
     log_dir = os.path.dirname(resume_path)
 
+    if args_cli.evaluate_steps > 0:
+        if not isinstance(env_cfg, ManagerBasedRLEnvCfg):
+            raise ValueError("First-episode evaluation requires a manager-based environment.")
+        term = getattr(env_cfg.terminations, "ee_body_pos", None)
+        if term is not None and term.params.get("body_names"):
+            # The union is identical to the original reset rule, but each link gets its own result.
+            env_cfg.terminations.ee_body_pos = None
+            for body_name in term.params["body_names"]:
+                params = {**term.params, "body_names": [body_name]}
+                setattr(env_cfg.terminations, f"ee_body_pos_{body_name}", term.replace(params=params))
+
     # create isaac environment
     env = gym.make(args_cli.task, cfg=env_cfg, render_mode="rgb_array" if args_cli.video else None)
 
@@ -142,6 +154,41 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
     # obtain the trained policy for inference
     policy = ppo_runner.get_inference_policy(device=env.unwrapped.device)
+
+    if args_cli.evaluate_steps > 0:
+        obs = env.get_observations()
+        if version("rsl-rl-lib").startswith("2.3."):
+            obs, _ = obs
+        commands = env.unwrapped.command_manager
+        motion = commands.get_term("motion") if "motion" in commands.active_terms else None
+        error_steps = 0
+        if motion is not None:
+            joint_error_sum = torch.zeros_like(motion.joint_pos[0])
+        with torch.inference_mode():
+            for step in range(1, args_cli.evaluate_steps + 1):
+                if motion is not None:
+                    target_joints = motion.joint_pos[0]
+                obs, _, done, _ = env.step(policy(obs))
+                if done[0].item():
+                    manager = env.unwrapped.termination_manager
+                    reasons = [name for name in manager.active_terms if manager.get_term(name)[0].item()]
+                    duration = step * env.unwrapped.step_dt
+                    print(f"[INFO]: First episode ended after {step} steps ({duration:.2f} s): {reasons}")
+                    break
+                if motion is not None:
+                    joint_error_sum += (target_joints - motion.robot_joint_pos[0]).abs()
+                    error_steps += 1
+            else:
+                print(f"[INFO]: No reset in {args_cli.evaluate_steps} steps "
+                      f"({args_cli.evaluate_steps * env.unwrapped.step_dt:.2f} s).")
+            if error_steps:
+                mean_errors = joint_error_sum / error_steps
+                print(f"[INFO]: Mean absolute joint tracking error: {mean_errors.mean().item():.3f} rad")
+                for name, error in zip(motion.robot.joint_names, mean_errors.tolist()):
+                    if name.endswith("shoulder_pitch_joint"):
+                        print(f"[INFO]: {name} tracking error: {error:.3f} rad")
+        env.close()
+        return
 
     # extract the neural network module
     # we do this in a try-except to maintain backwards compatibility.

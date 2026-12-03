@@ -1,0 +1,8 @@
+{
+  "source": "booster_train\\motions\\aist_k1\\gKR_sBM_cAll_d28_mKR0_ch01\\preview.npz",
+  "grounded_pose_frame": 686,
+  "frames": 720,
+  "fps": 60,
+  "description": "Two-foot stance with alternating shoulder pitch.",
+  "worst_self_contact_m": 0.0
+}

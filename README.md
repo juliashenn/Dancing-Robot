@@ -42,6 +42,26 @@ A `model_*.pt` checkpoint contains the learned policy. A `motion.npz` contains t
 | AIST++ breakdance | `k1_dance.ps1 -Dance Breakdance` | `logs/rsl_rl/k1_aist_breakdance/2026-11-09_20-56-47/model_999.pt` | [Breakdance](K1_BREAKDANCE.md) |
 | AIST++ advanced dance | `k1_advanced_dance.ps1` | `logs/rsl_rl/k1_aist_advanced_dance/2026-11-09_22-01-45/model_999.pt` | [Advanced dance](K1_ADVANCED_DANCE.md) |
 
+### Breakdance `d06_mBR3_ch01`
+
+The resumed Breakdance run for `gBR_sBM_cAll_d06_mBR3_ch01` completed 1,000 updates and works in Isaac Sim on the original terrain. The ONNX export passed the model checker. Physical Booster K1 deployment has yet to be verified.
+
+| File | Location relative to `booster_train` |
+| --- | --- |
+| Final checkpoint | `logs/rsl_rl/k1_aist_gBR_sBM_cAll_d06_mBR3_ch01/2026-12-03_15-03-16/model_999.pt` |
+| ONNX policy | `logs/rsl_rl/k1_aist_gBR_sBM_cAll_d06_mBR3_ch01/2026-12-03_15-03-16/exported/k1_aist_advanced_dance_2026-12-03_15-03-16.onnx` |
+| 50 Hz motion reference | `motions/aist_k1/gBR_sBM_cAll_d06_mBR3_ch01/motion.npz` |
+| Training environment settings | `logs/rsl_rl/k1_aist_gBR_sBM_cAll_d06_mBR3_ch01/2026-12-03_15-03-16/params/env.yaml` |
+
+To open Isaac Sim with this policy, run from `booster_train`:
+
+```powershell
+$checkpoint = '.\logs\rsl_rl\k1_aist_gBR_sBM_cAll_d06_mBR3_ch01\2026-12-03_15-03-16\model_999.pt'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\k1_advanced_dance.ps1 -Mode Play -Clip gBR_sBM_cAll_d06_mBR3_ch01 -OriginalTerrain -Checkpoint $checkpoint
+```
+
+Files under `logs/` are local and Git-ignored. Copy them separately if moving this run to another machine.
+
 ### Train or resume
 
 Run these from `booster_train`. The smoke run uses 32 environments and two PPO updates. A fresh advanced run defaults to 4,096 environments and 1,000 updates. For a smaller run, pass `-NumEnvs 1024 -Iterations 500`.

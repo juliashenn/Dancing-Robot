@@ -6,6 +6,7 @@ param(
     [ValidateRange(1, 1000000)]
     [int]$Iterations = 1000,
     [string]$Checkpoint,
+    [string]$WarmStartCheckpoint,
     [string]$MotionFile,
     [ValidatePattern('^[a-zA-Z0-9_]+$')]
     [string]$Clip = 'gBR_sBM_cAll_d05_mBR0_ch06',
@@ -13,7 +14,10 @@ param(
     [switch]$IgnoreFootTrackingReset,
     [switch]$LocalFlatTerrain,
     [switch]$OriginalTerrain,
+    [switch]$ReferenceActions,
     [switch]$Resume,
+    [ValidateRange(1, 1000000)]
+    [int]$EvaluateSteps,
     [switch]$Video,
     [ValidateRange(1, 1000000)]
     [int]$VideoLength = 600
@@ -21,6 +25,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($LocalFlatTerrain -and $OriginalTerrain) { throw 'Choose one terrain option.' }
+if ($WarmStartCheckpoint -and ($Resume -or $Mode -notin @('Train', 'Smoke'))) {
+    throw 'Warm start requires Train or Smoke mode without -Resume.'
+}
+if ($EvaluateSteps -and ($Mode -ne 'Play' -or $Video)) { throw 'Evaluation requires Play mode without -Video.' }
 $roboticsRoot = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $roboticsRoot 'e\k1\python.exe'
 $simRoot = Join-Path $roboticsRoot 'isaac-sim'
@@ -55,6 +63,7 @@ try {
             $MotionFile = Join-Path $motionDir 'motion.npz'
         }
     }
+    if ($ReferenceActions) { $experiment += '_reference_actions' }
     if ($Mode -eq 'Prepare') {
         $inputCsv = Join-Path $motionDir 'motion.csv'
         if (-not (Test-Path -LiteralPath $inputCsv -PathType Leaf)) { throw "Missing retargeted motion: $inputCsv" }
@@ -64,7 +73,12 @@ try {
             throw 'Play requires -Checkpoint with a saved model_*.pt file.'
         }
         $resolved = (Resolve-Path -LiteralPath $Checkpoint).Path
-        $scriptArgs = @('scripts/rsl_rl/play.py', '--task', "$task-Play", '--num_envs', '1', '--checkpoint', $resolved, '--real-time')
+        $scriptArgs = @('scripts/rsl_rl/play.py', '--task', "$task-Play", '--num_envs', '1', '--checkpoint', $resolved)
+        if ($EvaluateSteps) {
+            $scriptArgs += @('--headless', '--evaluate_steps', "$EvaluateSteps")
+        } else {
+            $scriptArgs += '--real-time'
+        }
         if ($MotionFile) {
             $motion = (Resolve-Path -LiteralPath $MotionFile).Path.Replace('\', '/')
             $scriptArgs += "env.commands.motion.motion_file='$motion'"
@@ -85,6 +99,7 @@ try {
         $motionNpz = Join-Path $motionDir 'motion.npz'
         if (-not (Test-Path -LiteralPath $motionNpz -PathType Leaf)) { throw "Run -Mode Prepare first: $motionNpz" }
         $scriptArgs = @('scripts/rsl_rl/train.py', '--task', $task, '--headless', '--device', 'cuda:0', '--num_envs', "$NumEnvs", '--max_iterations', "$Iterations", '--logger', 'tensorboard', '--experiment_name', $experiment)
+        if ($ReferenceActions) { $scriptArgs += 'agent.policy.init_noise_std=0.15' }
         if ($Clip -ne 'gBR_sBM_cAll_d05_mBR0_ch06') {
             $motion = $motionNpz.Replace('\', '/')
             $scriptArgs += "env.commands.motion.motion_file='$motion'"
@@ -99,10 +114,16 @@ try {
                 throw "Resume requires a checkpoint from $expectedRoot"
             }
             $scriptArgs += @('--resume', '--load_run', ('^' + [regex]::Escape($resolved.Directory.Name) + '$'), '--checkpoint', ('^' + [regex]::Escape($resolved.Name) + '$'))
+        } elseif ($WarmStartCheckpoint) {
+            $warmStartPath = (Resolve-Path -LiteralPath $WarmStartCheckpoint).Path
+            $scriptArgs += @('--warm_start_checkpoint', $warmStartPath, '--run_name', 'warm_start')
         }
     }
     if ($Mode -ne 'Prepare' -and -not $OriginalTerrain -and ($LocalFlatTerrain -or $Clip -ne 'gBR_sBM_cAll_d05_mBR0_ch06')) {
         $scriptArgs += @('env.scene.terrain.visual_material=null', "env.scene.terrain.class_type='booster_train.tasks.manager_based.beyond_mimic.robots.k1.aist_advanced.env_cfg:LocalFlatTerrainImporter'")
+    }
+    if ($Mode -ne 'Prepare' -and $ReferenceActions) {
+        $scriptArgs += "env.actions.joint_pos.class_type='booster_train.tasks.manager_based.beyond_mimic.robots.k1.aist_advanced.env_cfg:ReferenceJointPositionAction'"
     }
     Push-Location $PSScriptRoot
     try {

@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from isaaclab import sim as sim_utils
+from isaaclab.envs.mdp.actions import JointPositionAction
 from isaaclab.terrains import TerrainImporter
 from isaaclab.utils import configclass
 from booster_assets import BOOSTER_ASSETS_DIR
@@ -13,6 +14,15 @@ from booster_train.tasks.manager_based.beyond_mimic.robots.k1.mj_dance_002.env_c
 )
 
 CLIP = "gBR_sBM_cAll_d05_mBR0_ch06"
+
+
+class ReferenceJointPositionAction(JointPositionAction):
+    """Apply the policy's joint position corrections around the motion reference."""
+
+    def process_actions(self, actions):
+        motion = self._env.command_manager.get_term("motion")
+        self._offset = motion.joint_pos[:, self._joint_ids]
+        super().process_actions(actions)
 
 
 class LocalFlatTerrainImporter(TerrainImporter):
